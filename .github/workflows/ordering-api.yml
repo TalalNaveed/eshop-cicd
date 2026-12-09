@@ -1,0 +1,40 @@
+name: ordering-api
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - src/BuildingBlocks/**
+      - src/Services/Ordering/**
+      - .github/workflows/ordering-api.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - src/BuildingBlocks/**
+      - src/Services/Ordering/**
+      - .github/workflows/ordering-api.yml
+
+env:
+  SERVICE: ordering-api
+  IMAGE: ordering-api
+  DOCKERFILE: Services/Ordering/Ordering.API/Dockerfile
+
+jobs:
+  BuildLinux:
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name != 'pull_request' }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build and push ${{ env.SERVICE }}
+        uses: ./.github/workflows/composite/build-push
+        with:
+          service: ${{ env.SERVICE }}
+          image_name: ${{ env.IMAGE }}
+          dockerfile: ${{ env.DOCKERFILE }}
+          registry_username: ${{ secrets.DOCKER_HUB_USERNAME }}
+          registry_password: ${{ secrets.DOCKER_HUB_TOKEN }}

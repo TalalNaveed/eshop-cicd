@@ -1,0 +1,40 @@
+name: webspa
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - src/BuildingBlocks/**
+      - src/Web/WebSPA/**
+      - .github/workflows/webspa.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - src/BuildingBlocks/**
+      - src/Web/WebSPA/**
+      - .github/workflows/webspa.yml
+
+env:
+  SERVICE: webspa
+  IMAGE: webspa
+  DOCKERFILE: Web/WebSPA/Dockerfile
+
+jobs:
+  BuildLinux:
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name != 'pull_request' }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build and push ${{ env.SERVICE }}
+        uses: ./.github/workflows/composite/build-push
+        with:
+          service: ${{ env.SERVICE }}
+          image_name: ${{ env.IMAGE }}
+          dockerfile: ${{ env.DOCKERFILE }}
+          registry_username: ${{ secrets.DOCKER_HUB_USERNAME }}
+          registry_password: ${{ secrets.DOCKER_HUB_TOKEN }}

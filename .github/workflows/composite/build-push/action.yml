@@ -1,0 +1,48 @@
+name: "Build and push image"
+description: "Builds and pushes an eShop service image to a container registry (Docker Hub)"
+
+inputs:
+  service:
+    description: "Service to build (compose/service name)"
+    required: true
+  image_name:
+    description: "Name of the image to push (e.g. catalog-api)"
+    required: true
+  dockerfile:
+    description: "Path to the Dockerfile, relative to ./src"
+    required: true
+  registry_username:
+    description: "Registry username (Docker Hub username)"
+    required: true
+  registry_password:
+    description: "Registry password (Docker Hub access token)"
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set branch name as env variable
+      shell: bash
+      run: |
+        currentbranch=$(echo ${GITHUB_REF##*/})
+        echo "running on $currentbranch"
+        echo "BRANCH=$currentbranch" >> $GITHUB_ENV
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Login to Container Registry (Docker Hub)
+      uses: docker/login-action@v3
+      with:
+        username: ${{ inputs.registry_username }}
+        password: ${{ inputs.registry_password }}
+
+    - name: Build and push ${{ inputs.service }}
+      uses: docker/build-push-action@v5
+      with:
+        context: ./src
+        file: ./src/${{ inputs.dockerfile }}
+        push: true
+        tags: |
+          ${{ inputs.registry_username }}/${{ inputs.image_name }}:${{ env.BRANCH }}
+          ${{ inputs.registry_username }}/${{ inputs.image_name }}:latest
